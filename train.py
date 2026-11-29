@@ -16,10 +16,14 @@ train_imgs, test_imgs, train_xmls, test_xmls = train_test_split(
     test_size=0.1, random_state=42,
 )
 
+train_imgs, val_imgs, train_xmls, val_xmls = train_test_split(
+    train_imgs, train_xmls, test_size=0.1, random_state=42,
+)
 
-prepare_proposals(train_imgs + test_imgs)   
+prepare_proposals(train_imgs + val_imgs + test_imgs)   
 
 train_loader = create_dataloader(ProposalDataset(train_imgs, train_xmls), training=True)
+val_loader = create_dataloader(ProposalDataset(val_imgs, val_xmls), training=False)
 test_loader = create_dataloader(ProposalDataset(test_imgs, test_xmls), training=False)
 
 model = build_model().to(device)
@@ -29,14 +33,19 @@ opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=0.
 
 def evaluate(loader):
     model.eval()
-    tp = fp = fn = 0
+    tp = fp = fn = tn= 0
     with torch.no_grad():
         for x, y in loader:
             pred = model(x.to(device)).argmax(1).cpu()
             tp += ((pred == 1) & (y == 1)).sum().item()
             fp += ((pred == 1) & (y == 0)).sum().item()
             fn += ((pred == 0) & (y == 1)).sum().item()
-    return tp / max(tp + fp, 1), tp / max(tp + fn, 1)
+            tn += ((pred == 0) & (y == 0)).sum().item()
+
+    accuracy = (tp + tn) / (tp + tn + fp + fn)
+    precision = tp / max(tp + fp, 1)
+    recall = tp / max(tp + fn, 1)
+    return accuracy, precision, recall
 
 for epoch in range(EPOCHS):
     model.train()
@@ -50,7 +59,11 @@ for epoch in range(EPOCHS):
         opt.step()
         train_loss += loss.item()
 
+    acc, precision, recall = evaluate(val_loader)
+    print(f"epoch {epoch}: loss={train_loss / len(train_loader):.4f} "
+          f"val acc={acc:.3f} precision={precision:.3f} recall={recall:.3f}")
+
 torch.save(model.state_dict(), "model.pt")
 
-precision, recall = evaluate(test_loader) 
-print(f"TEST precision={precision:.3f} recall={recall:.3f}")
+acc, precision, recall = evaluate(test_loader)
+print(f"TEST acc={acc:.3f} precision={precision:.3f} recall={recall:.3f}")
