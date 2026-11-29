@@ -50,8 +50,8 @@ class ProposalDataset(Dataset):
             labels = labeler.label(gt, props)
 
             self.samples += [
-                (str(img_path), box.astype(int).tolist(), int(lbl))
-                for box, lbl in zip(props, labels)
+                (str(img_path), box.astype(int).tolist(), int(label))
+                for box, label in zip(props, labels)
             ]
 
         self.labels = np.array([s[2] for s in self.samples])
