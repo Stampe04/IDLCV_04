@@ -1,44 +1,7 @@
 import numpy as np
+from regional_proposal_labeler import RegionProposalLabeler
 
-def iou(gt, props):
-        gt = np.asarray(gt, dtype=np.float32).reshape(-1, 4)
-        props = np.asarray(props, dtype=np.float32).reshape(-1, 4)
-
-        gt = gt[:, None]
-        props = props[None]
-
-        iw = np.clip(
-            np.minimum(gt[..., 2], props[..., 2])
-            - np.maximum(gt[..., 0], props[..., 0]),
-            0, None
-        )
-
-        ih = np.clip(
-            np.minimum(gt[..., 3], props[..., 3])
-            - np.maximum(gt[..., 1], props[..., 1]),
-            0, None
-        )
-
-        inter = iw * ih
-
-        a = (
-            (gt[..., 2] - gt[..., 0])
-            * (gt[..., 3] - gt[..., 1])
-        )
-
-        b = (
-            (props[..., 2] - props[..., 0])
-            * (props[..., 3] - props[..., 1])
-        )
-
-        union = a + b - inter
-
-        return np.divide(
-            inter,
-            union,
-            out=np.zeros_like(inter),
-            where=union > 0
-        )
+iou = RegionProposalLabeler.iou 
 
 def average_precision(predictions, ground_truth, iou_threshold=0.5):
     """
