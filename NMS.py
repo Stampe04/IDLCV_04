@@ -1,7 +1,6 @@
 import numpy as np
 from regional_proposal_labeler import RegionProposalLabeler
 
-
 def non_max_suppression(boxes, scores, threshold=0.5):
     boxes = np.asarray(boxes, dtype=np.float32).reshape(-1, 4)
     scores = np.asarray(scores, dtype=np.float32).ravel()
