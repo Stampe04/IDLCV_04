@@ -225,4 +225,3 @@ __marimo__/
 *.csv
 *.gz
 *.npy
-*.pt
